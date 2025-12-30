@@ -1,0 +1,243 @@
+﻿<hc:Window x:Class="ADBTools.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:hc="https://handyorg.github.io/handycontrol"
+        xmlns:local="clr-namespace:ADBTools"
+        xmlns:vm="clr-namespace:ADBTools.ViewModels"
+        mc:Ignorable="d"
+        Title="ADB 工具箱 v1.0.0" Height="700" Width="1000"
+        WindowStartupLocation="CenterScreen">
+    
+    <hc:Window.Resources>
+        <Style x:Key="SimpleProgressBarStyle" TargetType="ProgressBar">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="4"/>
+                            <Border Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="4"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </hc:Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Panel: Device List -->
+        <DockPanel Grid.Column="0" LastChildFill="True" Margin="0,0,10,0">
+            <!-- ADB Path Selection -->
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <TextBlock Text="ADB 路径:" FontWeight="Bold" Margin="0,0,0,5"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding AdbPath}" IsReadOnly="True" hc:InfoElement.Placeholder="ADB 路径" Style="{StaticResource TextBoxExtend}" Margin="0,0,5,0"/>
+                    <Button Grid.Column="1" Content="..." Command="{Binding SelectAdbPathCommand}" Style="{StaticResource ButtonPrimary}" Padding="10,0"/>
+                </Grid>
+            </StackPanel>
+            
+            <!-- Wireless Connect -->
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <hc:Divider Content="无线调试连接" LineStroke="{DynamicResource PrimaryBrush}" Margin="0"/>
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="80"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding RemoteIp}" hc:InfoElement.Placeholder="IP地址" Style="{StaticResource TextBoxExtend}" Margin="0,0,5,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding RemotePort}" hc:InfoElement.Placeholder="端口" Style="{StaticResource TextBoxExtend}"/>
+                </Grid>
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0" ItemsSource="{Binding DeviceHistory}" SelectedItem="{Binding SelectedHistoryDevice}" 
+                              hc:InfoElement.Placeholder="历史记录" Style="{StaticResource ComboBoxExtend}" Margin="0,0,5,0"/>
+                    <Button Grid.Column="1" Content="{Binding ConnectButtonContent}" Command="{Binding ConnectRemoteDeviceCommand}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ButtonSuccess}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnecting}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </Grid>
+            </StackPanel>
+
+            <Button DockPanel.Dock="Top" Command="{Binding LoadDevicesCommand}" Content="刷新设备列表" Style="{StaticResource ButtonPrimary}" Margin="0,0,0,10"/>
+            <ListBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="5">
+                            <TextBlock Text="{Binding Serial}" FontWeight="Bold" Foreground="{Binding StatusColor}"/>
+                            <TextBlock Text="{Binding Model}" FontSize="12" Foreground="Gray"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- Right Panel: Details -->
+        <ScrollViewer Grid.Column="1" Padding="0,0,10,0">
+            <StackPanel Margin="10,0,0,0">
+                <!-- Device Info Section -->
+                <hc:Divider Content="设备详情" LineStroke="{DynamicResource PrimaryBrush}"/>
+                
+                <Grid Margin="0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="序列号:" FontWeight="Bold" Margin="0,5"/>
+                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding SelectedDevice.Serial}" IsReadOnly="True" Style="{StaticResource TextBoxExtend}" Margin="0,5"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="型号:" FontWeight="Bold" Margin="0,5"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedDevice.Model}" IsReadOnly="True" Style="{StaticResource TextBoxExtend}" Margin="0,5"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="CPU:" FontWeight="Bold" Margin="0,5"/>
+                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SelectedDevice.CpuModel}" IsReadOnly="True" Style="{StaticResource TextBoxExtend}" Margin="0,5"/>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="IP 地址:" FontWeight="Bold" Margin="0,5"/>
+                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SelectedDevice.IpAddress}" IsReadOnly="True" Style="{StaticResource TextBoxExtend}" Margin="0,5"/>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="WiFi 名称:" FontWeight="Bold" Margin="0,5"/>
+                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SelectedDevice.WifiSsid}" IsReadOnly="True" Style="{StaticResource TextBoxExtend}" Margin="0,5"/>
+                    
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="当前活动:" FontWeight="Bold" Margin="0,5"/>
+                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SelectedDevice.CurrentActivity}" IsReadOnly="True" Style="{StaticResource TextBoxExtend}" Margin="0,5"/>
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="内存使用:" FontWeight="Bold" Margin="0,5"/>
+                    <Grid Grid.Row="6" Grid.Column="1" Margin="0,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="45"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding SelectedDevice.MemoryUsagePercentage, StringFormat={}{0:0}%}" VerticalAlignment="Center" FontWeight="Bold"/>
+                        <Grid Grid.Column="1">
+                             <ProgressBar Value="{Binding SelectedDevice.MemoryUsagePercentage, Mode=OneWay}" Maximum="100" Height="20" Style="{StaticResource SimpleProgressBarStyle}"/>
+                             <TextBlock Text="{Binding SelectedDevice.MemoryDisplay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </Grid>
+                    </Grid>
+
+                    <TextBlock Grid.Row="7" Grid.Column="0" Text="内部存储:" FontWeight="Bold" Margin="0,5"/>
+                    <Grid Grid.Row="7" Grid.Column="1" Margin="0,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="45"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding SelectedDevice.StorageUsagePercentage, StringFormat={}{0:0}%}" VerticalAlignment="Center" FontWeight="Bold"/>
+                        <Grid Grid.Column="1">
+                             <ProgressBar Value="{Binding SelectedDevice.StorageUsagePercentage, Mode=OneWay}" Maximum="100" Height="20" Style="{StaticResource SimpleProgressBarStyle}"/>
+                             <TextBlock Text="{Binding SelectedDevice.StorageDisplay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </Grid>
+                    </Grid>
+
+                    <StackPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="刷新详情" Command="{Binding GetDeviceInfoCommand}" Style="{StaticResource ButtonInfo}" Margin="0,0,10,0"/>
+                        <Button Content="开启无线调试 (5555)" Command="{Binding EnableWirelessDebugCommand}" Style="{StaticResource ButtonWarning}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- WiFi Connection Section -->
+                <hc:Divider Content="WiFi 连接" LineStroke="{DynamicResource PrimaryBrush}" Margin="0,20,0,0"/>
+                
+                <Grid Margin="0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="已保存 WiFi:" VerticalAlignment="Center" Margin="0,5"/>
+                    <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding SavedWifiList}" SelectedItem="{Binding SelectedSavedWifi}" Style="{StaticResource ComboBoxExtend}" hc:InfoElement.Placeholder="选择已保存的 WiFi" Margin="0,5"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="SSID:" VerticalAlignment="Center" Margin="0,5"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TargetSsid, UpdateSourceTrigger=PropertyChanged}" hc:InfoElement.Placeholder="输入 WiFi 名称" Style="{StaticResource TextBoxExtend}" Margin="0,5"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="密码:" VerticalAlignment="Center" Margin="0,5"/>
+                    <PasswordBox Grid.Row="2" Grid.Column="1" Style="{StaticResource PasswordBoxExtend}" Margin="0,5" PasswordChanged="PasswordBox_PasswordChanged"/>
+
+                    <Button Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Content="连接 WiFi" Command="{Binding ConnectWifiCommand}" Style="{StaticResource ButtonSuccess}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                </Grid>
+                
+                <!-- APK Install Section -->
+                <hc:Divider Content="安装 APK" LineStroke="{DynamicResource PrimaryBrush}" Margin="0,20,0,0"/>
+                
+                <Grid Margin="0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding ApkPath}" IsReadOnly="True" hc:InfoElement.Placeholder="请选择 APK 文件" Style="{StaticResource TextBoxExtend}" Margin="0,5,10,5"/>
+                    <Button Grid.Row="0" Grid.Column="1" Content="浏览..." Command="{Binding SelectApkCommand}" Style="{StaticResource ButtonPrimary}" Margin="0,5"/>
+
+                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,10,0,0">
+                         <Button Content="安装 APK" Command="{Binding InstallApkCommand}" Style="{StaticResource ButtonWarning}" HorizontalAlignment="Left" Margin="0,0,0,5"/>
+                         <Grid Visibility="{Binding IsInstalling, Converter={StaticResource Boolean2VisibilityConverter}}">
+                             <ProgressBar Value="{Binding InstallProgress}" Maximum="100" Height="20"/>
+                             <TextBlock Text="{Binding InstallProgress, StringFormat={}{0:0}%}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                         </Grid>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Package List Section -->
+                <hc:Divider Content="软件包列表" LineStroke="{DynamicResource PrimaryBrush}" Margin="0,20,0,0"/>
+                
+                <Expander Header="查看已安装的软件包" Margin="0,10">
+                    <StackPanel>
+                        <Button Content="获取软件包列表" Command="{Binding GetPackagesCommand}" Style="{StaticResource ButtonPrimary}" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                        <ListBox ItemsSource="{Binding PackageList}" Height="200"/>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Status Section -->
+                <hc:Divider Content="状态" LineStroke="{DynamicResource PrimaryBrush}" Margin="0,20,0,0"/>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap" Margin="0,10"/>
+            </StackPanel>
+        </ScrollViewer>
+        <!-- Growl Container -->
+        <ScrollViewer Grid.ColumnSpan="2" VerticalScrollBarVisibility="Hidden" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0">
+            <StackPanel hc:Growl.GrowlParent="True" VerticalAlignment="Top" Margin="0,10,10,10"/>
+        </ScrollViewer>
+    </Grid>
+</hc:Window>
